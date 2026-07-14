@@ -1,0 +1,1 @@
+pending: dict[int, tuple[str, int]] = {}
