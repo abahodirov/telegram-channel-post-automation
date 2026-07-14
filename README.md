@@ -6,7 +6,7 @@
 [![Gemini](https://img.shields.io/badge/Google_Gemini-API-blue.svg)](https://makersuite.google.com)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Automated Telegram channel posting with AI-powered voice transcription, content generation, smart channel selection, and admin approval workflow.
+    Automated Telegram channel posting with AI-powered voice transcription, content generation, smart channel selection, and admin approval workflow.
 
 ## ✨ Features
 
