@@ -129,7 +129,7 @@ channel-automation-bot/
 
 ### Base Admins (`config.py`)
 ```python
-ADMIN_ID = {1924975639, 5991134509}  # Cannot be removed via bot
+ADMIN_ID = {123456789}  # Cannot be removed via bot
 ```
 
 ### AI Models
