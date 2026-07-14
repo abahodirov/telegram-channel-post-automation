@@ -25,7 +25,98 @@ Voice/Text Input → Transcription → Post Generation → Channel Selection →
   - Groq (Whisper-large-v3 for transcription, LLaMA-3.3-70B for generation)
   - Google Gemini (Gemini 2.5 Flash for transcription/generation)
 - **Storage**: JSON files (channels.json, admins.json)
-- **Deployment**: Webhook or polling mode
+- **Deployment**: Polling (dev) or Webhook (production)
+
+## Quick Start
+
+### Prerequisites
+
+- Python 3.10+
+- Telegram Bot Token (from [@BotFather](https://t.me/BotFather))
+- Groq API Key (from [console.groq.com](https://console.groq.com))
+- Google Gemini API Key (from [makersuite.google.com](https://makersuite.google.com))
+
+### Installation
+
+```bash
+# 1. Clone the repository
+git clone <your-repo-url>
+cd <repo-name>
+
+# 2. Create virtual environment
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+
+# 3. Install dependencies
+pip install -r requirements.txt
+
+# 4. Configure environment variables
+cp .env.example .env
+# Edit .env with your API keys
+```
+
+### Environment Variables
+
+Create `.env` file:
+
+```env
+BOT_TOKEN=your_telegram_bot_token_here
+GEMINI_API_KEY=your_gemini_api_key_here
+GROQ_API_KEY=your_groq_api_key_here
+```
+
+### Running the Bot
+
+**Development (Polling):**
+```bash
+python main.py
+```
+
+**Production (Webhook):**
+```bash
+# 1. Set webhook URL (replace with your domain)
+python set_webhook.py
+
+# 2. Run webhook server
+python webhook_app.py
+```
+
+## Usage
+
+### Admin Commands
+
+| Command | Description | Access |
+|---------|-------------|--------|
+| `/start` | Welcome message | Admins |
+| `/help` | Show commands | Admins |
+| `/addadmin <chat_id>` | Add admin | Base admins only |
+| `/removeadmin <chat_id>` | Remove admin | Base admins only |
+
+### Workflow
+
+1. **Admin sends voice/text** → Bot transcribes & generates post
+2. **Bot selects channel** → AI picks appropriate channel
+3. **Admin preview** → Post preview sent with ✅ Approve / ❌ Reject buttons
+4. **Admin approves** → Post published to channel
+5. **Admin rejects** → Post discarded
+
+### Channel Management
+
+- Bot auto-adds channel when added as admin
+- Bot auto-removes channel when removed as admin
+- Channels stored in `channels.json` (key = lowercase title)
+
+## Configuration
+
+### Base Admins (config.py)
+```python
+ADMIN_ID = {1924975639, 5991134509}  # Cannot be removed via bot
+```
+
+### AI Models (gemini_client.py / gemini_client1.py)
+- **Transcription**: `whisper-large-v3` (Groq) or `gemini-2.5-flash` (Gemini)
+- **Post Generation**: `llama-3.3-70b-versatile` (Groq) or `gemini-2.5-flash` (Gemini)
+- **Channel Selection**: Same as generation model
 
 ## Project Structure
 
@@ -39,111 +130,21 @@ bot/
 ├── storage.py              # In-memory pending posts storage
 ├── channels.py             # Channel management (JSON)
 ├── admins.py               # Admin management (JSON)
-├── gemini_client.py        # Google Gemini API client
-├── gemini_client1.py       # Alternative Gemini client
-├── handlers/
-│   ├── __init__.py
-│   ├── admin.py            # Admin commands (/addadmin, /removeadmin)
-│   ├── approval.py         # Approve/reject callbacks
-│   ├── membership.py       # Channel join/leave handling
-│   └── voice.py            # Voice/text handling & approval flow
-└── webhook_app.py          # Flask webhook server (optional)
+├── gemini_client.py        # Groq API client (primary)
+├── gemini_client1.py       # Google Gemini API client (alt)
+├── webhook_app.py          # Flask webhook server
+├── set_webhook.py          # Webhook setup script
+└── handlers/
+    ├── __init__.py
+    ├── admin.py            # /addadmin, /removeadmin commands
+    ├── approval.py         # Approve/reject callbacks
+    ├── membership.py       # Channel join/leave handling
+    └── voice.py            # Voice/text handling & approval flow
 ```
-
-## Setup
-
-### Prerequisites
-
-- Python 3.10+
-- Telegram Bot Token (from @BotFather)
-- Groq API Key (from console.groq.com)
-- Google Gemini API Key (from makersuite.google.com)
-
-### Installation
-
-```bash
-# Clone repository
-git clone <your-repo-url>
-cd bot
-
-# Create virtual environment
-python -m venv .venv
-source .venv/bin/activate  # or .venv\Scripts\activate on Windows
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Configure environment
-cp .env.example .env
-# Edit .env with your API keys
-```
-
-### Environment Variables
-
-Create `.env` file:
-
-```env
-BOT_TOKEN=your_telegram_bot_token
-GEMINI_API_KEY=your_gemini_api_key
-GROQ_API_KEY=your_groq_api_key
-```
-
-### Running
-
-**Polling Mode (Development):**
-```bash
-python main.py
-```
-
-**Webhook Mode (Production):**
-```bash
-# Set webhook
-python set_webhook.py
-
-# Run webhook server
-python webhook_app.py
-```
-
-## Usage
-
-### Admin Commands
-
-| Command | Description |
-|---------|-------------|
-| `/start` | Welcome message |
-| `/help` | Show commands |
-| `/addadmin <chat_id>` | Add admin (base admins only) |
-| `/removeadmin <chat_id>` | Remove admin (base admins only) |
-
-### Workflow
-
-1. **Admin sends voice/text** → Bot transcribes & generates post
-2. **Bot selects channel** → AI picks appropriate channel
-3. **Admin preview** → Post preview sent with Approve/Reject buttons
-4. **Admin approves** → Post published to channel
-5. **Admin rejects** → Post discarded
-
-### Channel Management
-
-- Bot auto-adds channel when added as admin
-- Bot auto-removes channel when removed as admin
-- Channels stored in `channels.json` with key = lowercase title
-
-## Configuration
-
-### Base Admins (config.py)
-```python
-ADMIN_ID = {1924975639, 5991134509}  # Cannot be removed via commands
-```
-
-### AI Models (gemini_client.py)
-- Transcription: `whisper-large-v3` (Groq) or `gemini-2.5-flash` (Gemini)
-- Post Generation: `llama-3.3-70b-versatile` (Groq) or `gemini-2.5-flash` (Gemini)
-- Channel Selection: Same as generation model
 
 ## Deployment
 
-### Docker (Optional)
+### Docker
 ```dockerfile
 FROM python:3.11-slim
 WORKDIR /app
@@ -171,18 +172,31 @@ Restart=on-failure
 WantedBy=multi-user.target
 ```
 
-## File Storage
-
-- `channels.json` - Channel mappings (key → {id, title})
-- `admins.json` - Additional admin IDs (base admins in config.py)
-- `pending` (memory) - Pending posts awaiting approval
+### Environment Variables for Production
+```env
+BOT_TOKEN=your_token
+GEMINI_API_KEY=your_key
+GROQ_API_KEY=your_key
+WEBHOOK_URL=https://yourdomain.com/webhook  # For webhook mode
+PORT=8080  # For webhook server
+```
 
 ## Security Notes
 
-- Never commit `.env` file
-- Store API keys securely
-- Base admins in config.py cannot be removed via bot commands
+- **Never commit `.env`** - It's in `.gitignore`
+- Store API keys securely in production (env vars, secrets manager)
+- Base admins in `config.py` cannot be removed via bot commands
 - Only admins can use the bot
+
+## Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| Bot doesn't respond | Check `BOT_TOKEN` is correct, bot is running |
+| Transcription fails | Verify `GROQ_API_KEY` or `GEMINI_API_KEY` |
+| Post generation fails | Check AI API quotas/limits |
+| Channel not found | Add bot as admin to channel first |
+| Webhook not working | Verify `WEBHOOK_URL` is accessible, SSL valid |
 
 ## License
 
